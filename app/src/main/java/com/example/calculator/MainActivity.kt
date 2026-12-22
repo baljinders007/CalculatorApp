@@ -59,6 +59,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
+import com.google.android.gms.ads.MobileAds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 // रंगों की थीम (BSB Modern Dark Palette)
 private val BackgroundColor = Color(0xFF121214)
@@ -72,8 +76,19 @@ private val SecondaryTextColor = Color(0xFF9A9AA3)
 private val DividerColor = Color(0xFF2E2E35)
 
 class MainActivity : ComponentActivity() {
+    private var adsInitialized by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Google Mobile Ads SDK को background thread पर initialize करें
+        lifecycleScope.launch(Dispatchers.IO) {
+            MobileAds.initialize(this@MainActivity) {
+                runOnUiThread {
+                    adsInitialized = true
+                }
+            }
+        }
 
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
@@ -94,7 +109,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = BackgroundColor
                 ) {
-                    CalculatorScreen()
+                    CalculatorScreen(showAdBanner = adsInitialized)
                 }
             }
         }
@@ -111,7 +126,7 @@ private data class CalcButton(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CalculatorScreen() {
+fun CalculatorScreen(showAdBanner: Boolean) {
     val context = LocalContext.current
     var state by remember {
         mutableStateOf(CalculatorState(historyList = HistoryStorage.load(context)))
@@ -193,17 +208,23 @@ fun CalculatorScreen() {
         else -> 26.sp
     }
 
-    val mainButtonHeight = if (showScientific) 64.dp else 74.dp
-    val mainRowSpacing = if (showScientific) 10.dp else 12.dp
+    val mainButtonHeight = if (showScientific) 58.dp else 68.dp
+    val mainRowSpacing = if (showScientific) 8.dp else 10.dp
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundColor)
-            .safeDrawingPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .safeDrawingPadding(),
         verticalArrangement = Arrangement.Bottom
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.Bottom
+        ) {
         // ऊपर की Bar: BSB Logo + Scientific और History बटन
         Row(
             modifier = Modifier
@@ -339,6 +360,14 @@ fun CalculatorScreen() {
                     }
                 }
             }
+        }
+        }
+
+        // सबसे नीचे Google AdMob Test Banner Ad (buttons से अलग रखा गया)
+        if (showAdBanner) {
+            AdMobBanner()
+        } else {
+            Spacer(modifier = Modifier.height(54.dp))
         }
     }
 

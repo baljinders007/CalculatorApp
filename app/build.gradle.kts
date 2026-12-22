@@ -59,5 +59,8 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
 
+    // Google AdMob SDK (Kotlin 2.0.21 + AGP 8.7.3 के साथ compatible stable version)
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
